@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PokeRates">
+<title>PokeRates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080c10;--surface:#0d1520;--surface2:#111e2e;--border:#1a2d42;
+  --text:#c8dff0;--muted:#3a5a78;--neon:#00e5ff;--neon2:#ff3d71;--neon3:#a259ff;
+  --gold:#ffd700;--common:#00e676;--uncommon:#76ff03;--rare:#ffea00;
+  --vrare:#ff6d00;--urare:#ff1744;--static:#aa00ff;
+  --pixel:'Press Start 2P',monospace;--mono:'Space Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.15) 2px,rgba(0,0,0,0.15) 4px);pointer-events:none;z-index:9999;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;transition:opacity 0.4s,transform 0.4s;overflow-y:auto;}
+#splash.hidden{opacity:0;pointer-events:none;transform:scale(0.97);}
+.splash-ball{width:70px;height:70px;margin-bottom:18px;animation:splash-float 2s ease-in-out infinite;flex-shrink:0;}
+@keyframes splash-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.splash-title{font-family:var(--pixel);font-size:15px;color:var(--neon);text-shadow:0 0 16px var(--neon),0 0 32px var(--neon);letter-spacing:2px;margin-bottom:5px;}
+.splash-sub{font-family:var(--pixel);font-size:6px;color:var(--muted);letter-spacing:2px;margin-bottom:28px;}
+.splash-label{font-family:var(--pixel);font-size:7px;color:var(--muted);letter-spacing:1px;margin-bottom:12px;}
+.gen-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;width:100%;max-width:360px;}
+.gen-btn{padding:11px 6px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:var(--pixel);font-size:5px;cursor:pointer;text-align:center;line-height:1.9;transition:all 0.15s;position:relative;overflow:hidden;}
+.gen-btn:active{transform:scale(0.97);}
+.gen-btn.disabled{opacity:0.35;cursor:not-allowed;}
+.gen-btn .coming{font-size:5px;color:var(--muted);display:block;margin-top:2px;}
+.gen-icon{font-size:18px;margin-bottom:3px;display:block;}
+.gen-btn.g1{border-color:rgba(0,229,255,0.3);}
+.gen-btn.g1:not(.disabled):active{border-color:var(--neon);color:var(--neon);background:rgba(0,229,255,0.1);}
+.gen-btn.g1b{border-color:rgba(200,80,80,0.4);}
+.gen-btn.g1b:not(.disabled):active{border-color:#ff6b6b;color:#ff6b6b;background:rgba(200,80,80,0.12);}
+.gen-btn.g2{border-color:rgba(255,215,0,0.3);}
+.gen-btn.g2:not(.disabled):active{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,0.1);}
+.gen-btn.g3{border-color:rgba(162,89,255,0.3);}
+.gen-btn.g3:not(.disabled):active{border-color:var(--neon3);color:var(--neon3);background:rgba(162,89,255,0.1);}
+.gen-btn.g4{border-color:rgba(255,61,113,0.3);}
+.gen-btn.g4:not(.disabled):active{border-color:var(--neon2);color:var(--neon2);background:rgba(255,61,113,0.1);}
+.gen-btn.g5{border-color:rgba(0,230,118,0.3);}
+.gen-btn.g5:not(.disabled):active{border-color:var(--common);color:var(--common);background:rgba(0,230,118,0.1);}
+.gen-btn.g6{border-color:rgba(255,165,0,0.3);}
+
+/* APP */
+#app{display:none;flex-direction:column;height:100vh;}
+#app.visible{display:flex;}
+
+/* HEADER */
+.header{position:sticky;top:0;z-index:500;background:rgba(8,12,16,0.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);flex-shrink:0;}
+.header-inner{padding:10px 14px 0;}
+.brand-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.back-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;transition:all 0.15s;}
+.back-btn:active{border-color:var(--neon);color:var(--neon);}
+.pokeball-wrap{width:26px;height:26px;flex-shrink:0;animation:spin-idle 6s ease-in-out infinite;}
+@keyframes spin-idle{0%,85%,100%{transform:rotate(0deg)}90%{transform:rotate(20deg)}95%{transform:rotate(-20deg)}}
+.pokeball-svg{width:100%;height:100%;}
+.brand-text{flex:1;min-width:0;}
+.brand-title{font-family:var(--pixel);font-size:8px;color:var(--neon);text-shadow:0 0 10px var(--neon);letter-spacing:1px;}
+.brand-sub{font-family:var(--pixel);font-size:5px;color:var(--muted);margin-top:3px;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ver-pills{display:flex;gap:4px;flex-shrink:0;}
+.vpill{font-family:var(--pixel);font-size:5px;padding:4px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;letter-spacing:0.5px;transition:all 0.15s;white-space:nowrap;}
+.vpill.a-all{border-color:var(--neon);color:var(--neon);background:rgba(0,229,255,0.1);}
+.vpill.a-v1{border-color:var(--neon2);color:var(--neon2);background:rgba(255,61,113,0.1);}
+.vpill.a-v2{border-color:var(--common);color:var(--common);background:rgba(0,230,118,0.1);}
+.vpill.a-v3{border-color:var(--gold);color:var(--gold);background:rgba(255,215,0,0.1);}
+
+/* ENCOUNTER TYPE TABS */
+.enc-tabs{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none;}
+.enc-tabs::-webkit-scrollbar{display:none;}
+.enc-tab{flex-shrink:0;font-family:var(--pixel);font-size:6px;padding:5px 10px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.15s;letter-spacing:0.5px;}
+.enc-tab.active{border-color:var(--neon);color:var(--neon);background:rgba(0,229,255,0.1);}
+
+.search-wrap{position:relative;margin:0 14px 10px;}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none;}
+#search{width:100%;padding:9px 10px 9px 32px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;font-family:var(--mono);outline:none;transition:border-color 0.2s;}
+#search:focus{border-color:var(--neon);}
+#search::placeholder{color:var(--muted);}
+
+.legend-strip{display:flex;gap:5px;padding:7px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.3);}
+.legend-strip::-webkit-scrollbar{display:none;}
+.lgnd{display:flex;align-items:center;gap:4px;flex-shrink:0;font-family:var(--pixel);font-size:5px;color:var(--muted);white-space:nowrap;}
+.lgnd-bar{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:8px 10px 40px;-webkit-overflow-scrolling:touch;contain:content;}
+.result-count{font-family:var(--pixel);font-size:6px;color:var(--muted);padding:8px 6px 6px;letter-spacing:1px;}
+
+/* CARDS */
+.rcard{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;overflow:hidden;transition:border-color 0.2s,box-shadow 0.2s;position:relative;}
+.rcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--border);transition:background 0.2s;}
+.rcard.open{border-color:rgba(0,229,255,0.35);box-shadow:0 0 20px rgba(0,229,255,0.08);}
+.rcard.open::before{background:var(--neon);box-shadow:0 0 8px var(--neon);}
+.rcard-btn{width:100%;padding:11px 12px 11px 16px;display:flex;align-items:center;gap:10px;background:none;border:none;cursor:pointer;color:var(--text);font-family:var(--mono);text-align:left;}
+.rcard-btn:active{background:rgba(255,255,255,0.03);}
+.rtype-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid;}
+.rtype-icon.grass{background:rgba(0,230,118,0.08);border-color:rgba(0,230,118,0.2);}
+.rtype-icon.cave{background:rgba(162,89,255,0.08);border-color:rgba(162,89,255,0.2);}
+.rtype-icon.surf{background:rgba(79,195,247,0.08);border-color:rgba(79,195,247,0.2);}
+.rtype-icon.fish{background:rgba(255,193,7,0.08);border-color:rgba(255,193,7,0.2);}
+.rcard-info{flex:1;min-width:0;}
+.rcard-name{font-family:var(--pixel);font-size:7px;color:#e8f4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px;}
+.rcard-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.rtype-tag{font-family:var(--pixel);font-size:5px;padding:2px 5px;border-radius:3px;}
+.rtype-tag.grass{background:rgba(0,230,118,0.15);color:var(--common);}
+.rtype-tag.cave{background:rgba(162,89,255,0.15);color:var(--neon3);}
+.rtype-tag.surf{background:rgba(79,195,247,0.15);color:#4fc3f7;}
+.rtype-tag.fish{background:rgba(255,193,7,0.15);color:#ffc107;}
+.rcard-count{font-size:10px;color:var(--muted);}
+.rcard-right{display:flex;align-items:center;gap:6px;}
+.spark-bars{display:flex;align-items:flex-end;gap:2px;height:18px;}
+.spark-bar{width:4px;border-radius:2px 2px 0 0;opacity:0.8;}
+.chevron-icon{color:var(--muted);transition:transform 0.25s cubic-bezier(0.4,0,0.2,1);flex-shrink:0;}
+.rcard.open .chevron-icon{transform:rotate(180deg);}
+
+/* TABLE */
+.enc-table{display:none;border-top:1px solid var(--border);background:rgba(0,0,0,0.25);}
+.rcard.open .enc-table{display:block;}
+.enc-thead{display:grid;grid-template-columns:1fr 50px 86px 50px;gap:5px;padding:6px 16px;border-bottom:1px solid rgba(255,255,255,0.04);}
+.enc-thead span{font-family:var(--pixel);font-size:5px;color:var(--muted);letter-spacing:1px;}
+.enc-thead span:nth-child(n+2){text-align:right;}
+.enc-row{display:grid;grid-template-columns:1fr 50px 86px 50px;gap:5px;padding:8px 16px;align-items:center;border-top:1px solid rgba(255,255,255,0.025);}
+.enc-row:first-of-type{border-top:none;}
+.poke-cell{display:flex;align-items:center;gap:6px;min-width:0;}
+.poke-led{width:7px;height:7px;border-radius:50%;flex-shrink:0;animation:pulse-led 2.5s ease-in-out infinite;}
+@keyframes pulse-led{0%,100%{opacity:1}50%{opacity:0.5}}
+.poke-name{font-family:var(--pixel);font-size:7px;color:#daeeff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vbadge{font-family:var(--pixel);font-size:5px;padding:2px 4px;border-radius:3px;flex-shrink:0;}
+.vbadge-v1{background:rgba(255,61,113,0.2);color:var(--neon2);border:1px solid rgba(255,61,113,0.3);}
+.vbadge-v2{background:rgba(0,230,118,0.15);color:var(--common);border:1px solid rgba(0,230,118,0.25);}
+.vbadge-v3{background:rgba(255,215,0,0.15);color:var(--gold);border:1px solid rgba(255,215,0,0.25);}
+.note-badge{font-family:var(--pixel);font-size:5px;color:var(--neon3);flex-shrink:0;}
+.rod-badge{font-family:var(--pixel);font-size:5px;padding:2px 4px;border-radius:3px;flex-shrink:0;background:rgba(255,193,7,0.15);color:#ffc107;border:1px solid rgba(255,193,7,0.3);}
+.lv-cell{font-family:var(--pixel);font-size:6px;color:var(--muted);text-align:right;}
+.bar-cell{display:flex;align-items:center;}
+.bar-track{flex:1;height:5px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;position:relative;overflow:hidden;}
+.bar-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);animation:bar-shine 2s linear infinite;}
+@keyframes bar-shine{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
+.pct-cell{text-align:right;}
+.pct-pill{display:inline-block;font-family:var(--pixel);font-size:7px;padding:3px 5px;border-radius:4px;}
+.pika-highlight .poke-name{color:var(--gold);text-shadow:0 0 8px rgba(255,215,0,0.6);}
+@keyframes pika-flash{0%,100%{box-shadow:0 0 4px var(--gold);opacity:1}50%{box-shadow:0 0 12px var(--gold);opacity:0.7}}
+.pika-highlight .poke-led{animation:pika-flash 0.8s ease-in-out infinite;}
+</style>
+
+</head>
+<body>
+
+<div id="splash">
+  <svg class="splash-ball" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="glow2"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <circle cx="40" cy="40" r="37" fill="#0d1520" stroke="#1a2d42" stroke-width="2"/>
+    <path d="M3 40 Q3 3 40 3 Q77 3 77 40Z" fill="#c0392b"/>
+    <path d="M3 40 Q3 77 40 77 Q77 77 77 40Z" fill="#ecf0f1"/>
+    <rect x="3" y="37" width="74" height="6" fill="#1a2d42"/>
+    <circle cx="40" cy="40" r="12" fill="#0d1520" stroke="#1a2d42" stroke-width="3"/>
+    <circle cx="40" cy="40" r="7" fill="none" stroke="#00e5ff" stroke-width="2.5" filter="url(#glow2)"/>
+    <circle cx="37" cy="37" r="2" fill="#00e5ff" opacity="0.8"/>
+  </svg>
+  <div class="splash-title">POKE​RATES</div>
+  <div class="splash-sub">ENCOUNTER RATE DATABASE</div>
+  <div class="splash-label">// SELECT GENERATION //</div>
+  <div class="gen-grid">
+    <button class="gen-btn g1b" onclick="selectGen('1b')"><span class="gen-icon">&#9679;</span>GEN I<br/><span style="font-size:5px;opacity:0.7">R / B / Y</span></button>
+    <button class="gen-btn g1"  onclick="selectGen(1)"><span class="gen-icon">&#9679;</span>GEN I<br/><span style="font-size:5px;opacity:0.7">FR / LG</span></button>
+    <button class="gen-btn g2"  onclick="selectGen(2)"><span class="gen-icon">&#9679;</span>GEN II<br/><span style="font-size:5px;opacity:0.7">HG / SS</span></button>
+    <button class="gen-btn g3"  onclick="selectGen(3)"><span class="gen-icon">&#9679;</span>GEN III<br/><span style="font-size:5px;opacity:0.7">R / S / E</span></button>
+    <button class="gen-btn g4"  onclick="selectGen(4)"><span class="gen-icon">&#9679;</span>GEN IV<br/><span style="font-size:5px;opacity:0.7">D / P / Pt</span></button>
+    <button class="gen-btn g5"  onclick="selectGen(5)"><span class="gen-icon">&#9679;</span>GEN V<br/><span class="coming">BW / BW2</span></button>
+    <button class="gen-btn g6"  onclick="selectGen(6)"><span class="gen-icon">&#9679;</span>GEN VI<br/><span class="coming">X / Y</span></button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <button class="back-btn" onclick="goBack()">&#8592;</button>
+        <div class="pokeball-wrap">
+          <svg class="pokeball-svg" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+            <defs><filter id="glow"><feGaussianBlur stdDeviation="1.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+            <circle cx="20" cy="20" r="18" fill="#0d1520" stroke="#1a2d42" stroke-width="1.5"/>
+            <path d="M2 20 Q2 2 20 2 Q38 2 38 20Z" fill="#c0392b"/>
+            <path d="M2 20 Q2 38 20 38 Q38 38 38 20Z" fill="#ecf0f1"/>
+            <rect x="2" y="18.5" width="36" height="3" fill="#1a2d42"/>
+            <circle cx="20" cy="20" r="6" fill="#0d1520" stroke="#1a2d42" stroke-width="2"/>
+            <circle cx="20" cy="20" r="3.5" fill="none" stroke="#00e5ff" stroke-width="1.5" filter="url(#glow)"/>
+            <circle cx="18.5" cy="18.5" r="1" fill="#00e5ff" opacity="0.8"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">POKERATES</div>
+          <div class="brand-sub" id="brand-sub"></div>
+        </div>
+        <div class="ver-pills" id="ver-pills-wrap"></div>
+      </div>
+      <div class="enc-tabs" id="enc-tabs"></div>
+      <div class="search-wrap">
+        <span class="search-icon">&#8981;</span>
+        <input id="search" type="search" placeholder="Search route or Pokemon…" oninput="filterCards()" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="legend-strip">
+      <div class="lgnd"><div class="lgnd-bar" style="background:#00e676"></div>COMMON 30%+</div>
+      <div class="lgnd"><div class="lgnd-bar" style="background:#76ff03"></div>UNCOMMON 15%+</div>
+      <div class="lgnd"><div class="lgnd-bar" style="background:#ffea00"></div>RARE 10%+</div>
+      <div class="lgnd"><div class="lgnd-bar" style="background:#ff6d00"></div>V.RARE 5%+</div>
+      <div class="lgnd"><div class="lgnd-bar" style="background:#ff1744"></div>ULTRA RARE</div>
+      <div class="lgnd"><div class="lgnd-bar" style="background:#aa00ff"></div>STATIC</div>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+/* -------------------------------------------------
+   GLOBAL STATE
+   ------------------------------------------------- */
+let currentVer="both", currentGen=null, currentEncType="all", openRoute=null;
+const GENS = {};
+
+/* -------------------------------------------------
+   HELPER – addData (kept for compatibility)
+   ------------------------------------------------- */
+function addData(gen, data){
+  if(!GENS[gen]) GENS[gen] = {sub:"", pills:[], encTypes:["all","grass","surf","fish","cave"], data:[]};
+  GENS[gen].data.push(...data);
+}
+
+/* -------------------------------------------------
+   -----   GENERATION DATA (GEN 1‑6)   -------------
+   ------------------------------------------------- */
+
+/* ── GEN 1 ────────────────────────────────────── */
+GENS[1] = {
+  sub:"GEN I - FIRERED / LEAFGREEN",
+  pills:["FR","LG"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 1",type:"grass",enc:[
+      {p:"Pidgey",r:45,l:"2-5",v:"both"},
+      {p:"Rattata",r:45,l:"2-4",v:"both"},
+      {p:"Pidgey",r:10,l:"3-5",v:"both"}
+    ]},
+    {name:"Route 2",type:"grass",enc:[
+      {p:"Pidgey",r:30,l:"3-5",v:"both"},
+      {p:"Rattata",r:35,l:"3-5",v:"both"},
+      {p:"Caterpie",r:25,l:"3-5",v:"v1"},
+      {p:"Metapod",r:10,l:"4",v:"v1"},
+      {p:"Weedle",r:25,l:"3-5",v:"v2"},
+      {p:"Kakuna",r:10,l:"4",v:"v2"}
+    ]},
+    {name:"Route 3",type:"grass",enc:[
+      {p:"Pidgey",r:30,l:"6-8",v:"both"},
+      {p:"Spearow",r:25,l:"6-8",v:"both"},
+      {p:"Jigglypuff",r:15,l:"5-8",v:"both"},
+      {p:"Nidoran-F",r:15,l:"5-7",v:"v1"},
+      {p:"Nidoran-M",r:10,l:"5-7",v:"v1"},
+      {p:"Nidoran-F",r:10,l:"5-7",v:"v2"},
+      {p:"Nidoran-M",r:15,l:"5-7",v:"v2"},
+      {p:"Mankey",r:5,l:"6-8",v:"both"}
+    ]},
+    {name:"Route 4",type:"grass",enc:[
+      {p:"Spearow",r:35,l:"8-12",v:"both"},
+      {p:"Rattata",r:35,l:"8-12",v:"both"},
+      {p:"Ekans",r:20,l:"8-12",v:"v1"},
+      {p:"Sandshrew",r:20,l:"8-12",v:"v2"},
+      {p:"Spearow",r:10,l:"10-12",v:"both"}
+    ]},
+    {name:"Route 5",type:"grass",enc:[
+      {p:"Pidgey",r:30,l:"13-16",v:"both"},
+      {p:"Mankey",r:25,l:"13-16",v:"v1"},
+      {p:"Meowth",r:25,l:"13-16",v:"v2"},
+      {p:"Jigglypuff",r:15,l:"13-16",v:"both"},
+      {p:"Bellsprout",r:5,l:"13-16",v:"v1"},
+      {p:"Oddish",r:5,l:"13-16",v:"v2"}
+    ]},
+    {name:"Route 6",type:"grass",enc:[
+      {p:"Pidgey",r:30,l:"13-16",v:"both"},
+      {p:"Mankey",r:25,l:"13-16",v:"v1"},
+      {p:"Meowth",r:25,l:"13-16",v:"v2"},
+      {p:"Jigglypuff",r:15,l:"13-16",v:"both"},
+      {p:"Bellsprout",r:5,l:"13-16",v:"v1"},
+      {p:"Oddish",r:5,l:"13-16",v:"v2"}
+    ]},
+    {name:"Route 7",type:"grass",enc:[
+      {p:"Pidgey",r:25,l:"18-22",v:"both"},
+      {p:"Growlithe",r:25,l:"18-22",v:"v1"},
+      {p:"Vulpix",r:25,l:"18-22",v:"v2"},
+      {p:"Mankey",r:20,l:"18-22",v:"v1"},
+      {p:"Meowth",r:20,l:"18-22",v:"v2"},
+      {p:"Bellsprout",r:5,l:"18-22",v:"v1"},
+      {p:"Oddish",r:5,l:"18-22",v:"v2"}
+    ]},
+    {name:"Route 8",type:"grass",enc:[
+      {p:"Pidgey",r:20,l:"18-22",v:"both"},
+      {p:"Ekans",r:20,l:"18-22",v:"v1"},
+      {p:"Sandshrew",r:20,l:"18-22",v:"v2"},
+      {p:"Growlithe",r:15,l:"18-22",v:"v1"},
+      {p:"Vulpix",r:15,l:"18-22",v:"v2"},
+      {p:"Mankey",r:15,l:"18-22",v:"v1"},
+      {p:"Meowth",r:15,l:"18-22",v:"v2"},
+      {p:"Jigglypuff",r:10,l:"18-22",v:"both"}
+    ]},
+    {name:"Route 9",type:"grass",enc:[
+      {p:"Rattata",r:25,l:"16-20",v:"both"},
+      {p:"Ekans",r:25,l:"16-20",v:"v1"},
+      {p:"Sandshrew",r:25,l:"16-20",v:"v2"},
+      {p:"Spearow",r:25,l:"16-20",v:"both"},
+      {p:"Nidoran-F",r:15,l:"16-18",v:"v1"},
+      {p:"Nidoran-M",r:15,l:"16-18",v:"v2"},
+      {p:"Jigglypuff",r:10,l:"16-20",v:"both"}
+    ]},
+    {name:"Route 10",type:"grass",enc:[
+      {p:"Voltorb",r:30,l:"16-20",v:"both"},
+      {p:"Spearow",r:25,l:"18-22",v:"both"},
+      {p:"Rattata",r:20,l:"16-20",v:"both"},
+      {p:"Ekans",r:15,l:"16-20",v:"v1"},
+      {p:"Sandshrew",r:15,l:"16-20",v:"v2"},
+      {p:"Magnemite",r:10,l:"16-20",v:"both"}
+    ]},
+    {name:"Route 11",type:"grass",enc:[
+      {p:"Spearow",r:35,l:"12-15",v:"both"},
+      {p:"Ekans",r:30,l:"12-15",v:"v1"},
+      {p:"Sandshrew",r:30,l:"12-15",v:"v2"},
+      {p:"Drowzee",r:25,l:"11-15",v:"both"},
+      {p:"Ekans",r:10,l:"13-15",v:"v1"}
+    ]},
+    {name:"Route 12",type:"grass",enc:[
+      {p:"Bellsprout",r:35,l:"20-24",v:"v1"},
+      {p:"Oddish",r:35,l:"20-24",v:"v2"},
+      {p:"Pidgey",r:30,l:"20-24",v:"both"},
+      {p:"Weepinbell",r:25,l:"22-24",v:"v1"},
+      {p:"Gloom",r:25,l:"22-24",v:"v2"},
+      {p:"Venonat",r:10,l:"22-24",v:"both"},
+      {p:"Snorlax",r:0,l:"30",v:"both",note:"FIXED"}
+    ]},
+    {name:"Route 13",type:"grass",enc:[
+      {p:"Bellsprout",r:30,l:"20-24",v:"v1"},
+      {p:"Oddish",r:30,l:"20-24",v:"v2"},
+      {p:"Pidgey",r:25,l:"20-24",v:"both"},
+      {p:"Weepinbell",r:20,l:"22-24",v:"v1"},
+      {p:"Gloom",r:20,l:"22-24",v:"v2"},
+      {p:"Venonat",r:15,l:"22-24",v:"both"},
+      {p:"Ditto",r:10,l:"22-24",v:"both"}
+    ]},
+    {name:"Route 14",type:"grass",enc:[
+      {p:"Bellsprout",r:30,l:"26-30",v:"v1"},
+      {p:"Oddish",r:30,l:"26-30",v:"v2"},
+      {p:"Weepinbell",r:25,l:"28-30",v:"v1"},
+      {p:"Gloom",r:25,l:"28-30",v:"v2"},
+      {p:"Venonat",r:15,l:"26-30",v:"both"}
+    ]},
+    {name:"Route 15",type:"grass",enc:[
+      {p:"Bellsprout",r:30,l:"26-30",v:"v1"},
+      {p:"Oddish",r:30,l:"26-30",v:"v2"},
+      {p:"Weepinbell",r:25,l:"28-30",v:"v1"},
+      {p:"Gloom",r:25,l:"28-30",v:"v2"},
+      {p:"Venonat",r:15,l:"26-30",v:"both"},
+      {p:"Ditto",r:10,l:"26-30",v:"both"}
+    ]},
+    {name:"Route 16",type:"grass",enc:[
+      {p:"Rattata",r:35,l:"20-25",v:"both"},
+      {p:"Spearow",r:30,l:"20-25",v:"both"},
+      {p:"Doduo",r:20,l:"20-25",v:"both"},
+      {p:"Pidgey",r:15,l:"20-25",v:"both"},
+      {p:"Snorlax",r:0,l:"30",v:"both",note:"FIXED"}
+    ]},
+    {name:"Route 17",type:"grass",enc:[
+      {p:"Rattata",r:30,l:"20-28",v:"both"},
+      {p:"Spearow",r:25,l:"20-28",v:"both"},
+      {p:"Doduo",r:25,l:"20-28",v:"both"},
+      {p:"Fearow",r:10,l:"26-28",v:"both"},
+      {p:"Raticate",r:10,l:"26-28",v:"both"}
+    ]},
+    {name:"Route 18",type:"grass",enc:[
+      {p:"Rattata",r:30,l:"22-28",v:"both"},
+      {p:"Spearow",r:25,l:"22-28",v:"both"},
+      {p:"Doduo",r:25,l:"22-28",v:"both"},
+      {p:"Fearow",r:10,l:"26-28",v:"both"},
+      {p:"Raticate",r:10,l:"22-28",v:"both"}
+    ]},
+    {name:"Route 21",type:"grass",enc:[
+      {p:"Pidgey",r:25,l:"30-35",v:"both"},
+      {p:"Tangela",r:25,l:"28-30",v:"both"},
+      {p:"Rattata",r:25,l:"30-35",v:"both"},
+      {p:"Pidgeot",r:15,l:"38-40",v:"both"},
+      {p:"Raticate",r:10,l:"33-36",v:"both"}
+    ]},
+    {name:"Route 22",type:"grass",enc:[
+      {p:"Rattata",r:45,l:"2-5",v:"both"},
+      {p:"Spearow",r:45,l:"3-5",v:"both"},
+      {p:"Mankey",r:10,l:"2-5",v:"v1"},
+      {p:"Nidoran-M",r:10,l:"2-5",v:"v2"}
+    ]},
+    {name:"Route 23",type:"grass",enc:[
+      {p:"Fearow",r:20,l:"38-42",v:"both"},
+      {p:"Ekans",r:25,l:"34-39",v:"v1"},
+      {p:"Sandshrew",r:25,l:"34-39",v:"v2"},
+      {p:"Mankey",r:25,l:"34-39",v:"v1"},
+      {p:"Primeape",r:20,l:"36-40",v:"v1"},
+      {p:"Arbok",r:15,l:"36-40",v:"v1"},
+      {p:"Sandslash",r:15,l:"36-40",v:"v2"},
+      {p:"Ditto",r:10,l:"34-38",v:"both"}
+    ]},
+    {name:"Route 24",type:"grass",enc:[
+      {p:"Caterpie",r:30,l:"7-12",v:"v1"},
+      {p:"Weedle",r:30,l:"7-12",v:"v2"},
+      {p:"Pidgey",r:25,l:"7-12",v:"both"},
+      {p:"Bellsprout",r:20,l:"7-12",v:"v1"},
+      {p:"Oddish",r:20,l:"7-12",v:"v2"},
+      {p:"Abra",r:15,l:"8-12",v:"both"},
+      {p:"Metapod",r:10,l:"9-12",v:"v1"},
+      {p:"Kakuna",r:10,l:"9-12",v:"v2"}
+    ]},
+    {name:"Route 25",type:"grass",enc:[
+      {p:"Caterpie",r:30,l:"7-13",v:"v1"},
+      {p:"Weedle",r:30,l:"7-13",v:"v2"},
+      {p:"Pidgey",r:25,l:"7-13",v:"both"},
+      {p:"Bellsprout",r:20,l:"7-13",v:"v1"},
+      {p:"Oddish",r:20,l:"7-13",v:"v2"},
+      {p:"Abra",r:15,l:"8-13",v:"both"},
+      {p:"Metapod",r:10,l:"9-13",v:"v1"},
+      {p:"Kakuna",r:10,l:"9-13",v:"v2"},
+      {p:"Pikachu",r:5,l:"10-13",v:"both"}
+    ]},
+    {name:"Viridian Forest",type:"grass",enc:[
+      {p:"Caterpie",r:30,l:"3-6",v:"v1"},
+      {p:"Weedle",r:30,l:"3-6",v:"v2"},
+      {p:"Metapod",r:25,l:"4-7",v:"v1"},
+      {p:"Kakuna",r:25,l:"4-7",v:"v2"},
+      {p:"Kakuna",r:20,l:"5",v:"v1"},
+      {p:"Metapod",r:20,l:"5",v:"v2"},
+      {p:"Pikachu",r:5,l:"3-5",v:"both"}
+    ]},
+    {name:"Safari Zone",type:"grass",enc:[
+      {p:"Nidoran-F",r:20,l:"22-26",v:"both"},
+      {p:"Nidoran-M",r:20,l:"22-26",v:"both"},
+      {p:"Exeggcute",r:20,l:"24-25",v:"both"},
+      {p:"Rhyhorn",r:15,l:"20",v:"both"},
+      {p:"Parasect",r:10,l:"30",v:"both"},
+      {p:"Paras",r:10,l:"22-24",v:"both"},
+      {p:"Scyther",r:4,l:"23-25",v:"v1"},
+      {p:"Pinsir",r:4,l:"23-25",v:"v2"},
+      {p:"Nidorina",r:5,l:"24-26",v:"both"},
+      {p:"Nidorino",r:5,l:"24-26",v:"both"},
+      {p:"Chansey",r:1,l:"23-28",v:"both"},
+      {p:"Kangaskhan",r:1,l:"25",v:"both"},
+      {p:"Tauros",r:1,l:"21-23",v:"both"}
+    ]},
+    /* SURF --------------------------------------------------------------------- */
+    {name:"Pallet Town (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"5-40",v:"both"},
+      {p:"Tentacruel",r:30,l:"15-40",v:"both"},
+      {p:"Slowpoke",r:10,l:"20-40",v:"both"}
+    ]},
+    {name:"Routes 19-20 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"5-40",v:"both"},
+      {p:"Tentacruel",r:30,l:"15-40",v:"both"},
+      {p:"Slowpoke",r:10,l:"20-40",v:"both"}
+    ]},
+    {name:"Route 21 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"5-40",v:"both"},
+      {p:"Tentacruel",r:30,l:"15-40",v:"both"},
+      {p:"Slowpoke",r:10,l:"20-40",v:"both"}
+    ]},
+    {name:"Seafoam Islands (Surf)",type:"surf",enc:[
+      {p:"Seel",r:65,l:"30-35",v:"both"},
+      {p:"Dewgong",r:30,l:"35-40",v:"both"},
+      {p:"Slowbro",r:5,l:"35-40",v:"both"}
+    ]},
+    {name:"Cinnabar Island (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"15-40",v:"both"},
+      {p:"Tentacruel",r:35,l:"20-40",v:"both"},
+      {p:"Magmar",r:5,l:"15-40",v:"both"}
+    ]},
+    /* FISH --------------------------------------------------------------------- */
+    {name:"Any Water (Old Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:100,l:"5",v:"both",rod:"Old Rod"}
+    ]},
+    {name:"Any Water (Good Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:60,l:"10-20",v:"both",rod:"Good Rod"},
+      {p:"Poliwag",r:30,l:"10-20",v:"both",rod:"Good Rod"},
+      {p:"Goldeen",r:10,l:"10-20",v:"both",rod:"Good Rod"}
+    ]},
+    {name:"Route 12/13 (Super Rod)",type:"fish",enc:[
+      {p:"Poliwag",r:40,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Poliwhirl",r:30,l:"25-35",v:"both",rod:"Super Rod"},
+      {p:"Horsea",r:15,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Slowpoke",r:10,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Seadra",r:5,l:"25-35",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Seafoam Islands (Super Rod)",type:"fish",enc:[
+      {p:"Horsea",r:40,l:"20-30",v:"both",rod:"Super Rod"},
+      {p:"Shellder",r:35,l:"20-30",v:"both",rod:"Super Rod"},
+      {p:"Seadra",r:15,l:"30-40",v:"both",rod:"Super Rod"},
+      {p:"Seel",r:10,l:"20-30",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Pallet Town (Super Rod)",type:"fish",enc:[
+      {p:"Poliwag",r:40,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Poliwhirl",r:30,l:"25-35",v:"both",rod:"Super Rod"},
+      {p:"Slowpoke",r:20,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Slowbro",r:10,l:"25-40",v:"both",rod:"Super Rod"}
+    ]},
+    /* CAVES -------------------------------------------------------------------- */
+    {name:"Mt. Moon",type:"cave",enc:[
+      {p:"Zubat",r:50,l:"6-12",v:"both"},
+      {p:"Geodude",r:35,l:"8-12",v:"both"},
+      {p:"Paras",r:15,l:"8-12",v:"both"}
+    ]},
+    {name:"Rock Tunnel",type:"cave",enc:[
+      {p:"Zubat",r:50,l:"16-22",v:"both"},
+      {p:"Geodude",r:35,l:"16-22",v:"both"},
+      {p:"Machop",r:15,l:"18-22",v:"both"}
+    ]},
+    {name:"Pokemon Tower",type:"cave",enc:[
+      {p:"Gastly",r:90,l:"17-25",v:"both"},
+      {p:"Haunter",r:10,l:"20-23",v:"both"}
+    ]},
+    {name:"Pokemon Mansion",type:"cave",enc:[
+      {p:"Grimer",r:30,l:"30-36",v:"both"},
+      {p:"Ponyta",r:25,l:"30-36",v:"both"},
+      {p:"Koffing",r:25,l:"30-36",v:"v1"},
+      {p:"Rattata",r:20,l:"28-34",v:"both"},
+      {p:"Weezing",r:10,l:"32-38",v:"v1"},
+      {p:"Ditto",r:10,l:"30-38",v:"both"}
+    ]},
+    {name:"Victory Road",type:"cave",enc:[
+      {p:"Zubat",r:30,l:"40-46",v:"both"},
+      {p:"Geodude",r:25,l:"40-44",v:"both"},
+      {p:"Graveler",r:25,l:"36-44",v:"both"},
+      {p:"Onix",r:15,l:"36-46",v:"both"},
+      {p:"Machop",r:5,l:"40-44",v:"both"}
+    ]},
+    {name:"Cerulean Cave",type:"cave",enc:[
+      {p:"Machoke",r:25,l:"49-57",v:"both"},
+      {p:"Haunter",r:25,l:"49-54",v:"both"},
+      {p:"Wobbuffet",r:25,l:"40-45",v:"both"},
+      {p:"Golbat",r:15,l:"52-60",v:"both"},
+      {p:"Parasect",r:5,l:"54-56",v:"both"},
+      {p:"Ditto",r:5,l:"50-55",v:"both"}
+    ]}
+  ]
+};
+
+/* ── GEN 1 ORIGINAL (R/B/Y) ───────────────────── */
+GENS["1b"] = JSON.parse(JSON.stringify(GENS[1]));
+GENS["1b"].sub = "GEN I - RED / BLUE / YELLOW";
+GENS["1b"].pills = ["Red","Blue","Yellow"];
+
+/* ── GEN 2 ────────────────────────────────────── */
+GENS[2] = {
+  sub:"GEN II - HEARTGOLD / SOULSILVER",
+  pills:["HG","SS"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 29",type:"grass",enc:[
+      {p:"Pidgey",r:45,l:"2-4",v:"both"},
+      {p:"Sentret",r:45,l:"2-4",v:"both"},
+      {p:"Hoppip",r:10,l:"3-4",v:"both"}
+    ]},
+    {name:"Route 30",type:"grass",enc:[
+      {p:"Pidgey",r:40,l:"3-5",v:"both"},
+      {p:"Caterpie",r:30,l:"3-5",v:"v1"},
+      {p:"Weedle",r:30,l:"3-5",v:"v2"},
+      {p:"Metapod",r:15,l:"4-5",v:"v1"},
+      {p:"Kakuna",r:15,l:"4-5",v:"v2"},
+      {p:"Poliwag",r:10,l:"4-5",v:"both"},
+      {p:"Hoothoot",r:5,l:"3-5",v:"both"}
+    ]},
+    {name:"Route 31",type:"grass",enc:[
+      {p:"Pidgey",r:35,l:"4-6",v:"both"},
+      {p:"Bellsprout",r:30,l:"4-6",v:"v1"},
+      {p:"Geodude",r:25,l:"4-6",v:"both"},
+      {p:"Caterpie",r:20,l:"4-6",v:"v1"},
+      {p:"Weedle",r:20,l:"4-6",v:"v2"},
+      {p:"Ekans",r:10,l:"4-6",v:"v2"}
+    ]},
+    {name:"Route 32",type:"grass",enc:[
+      {p:"Wooper",r:35,l:"5-8",v:"both"},
+      {p:"Bellsprout",r:30,l:"5-8",v:"v1"},
+      {p:"Ekans",r:25,l:"5-8",v:"v2"},
+      {p:"Mareep",r:20,l:"5-8",v:"both"},
+      {p:"Pidgey",r:10,l:"5-8",v:"both"}
+    ]},
+    {name:"Route 33",type:"grass",enc:[
+      {p:"Rattata",r:45,l:"8-12",v:"both"},
+      {p:"Ekans",r:35,l:"8-12",v:"v2"},
+      {p:"Spearow",r:35,l:"8-12",v:"v1"},
+      {p:"Hoppip",r:20,l:"8-10",v:"both"}
+    ]},
+    {name:"Route 34",type:"grass",enc:[
+      {p:"Drowzee",r:35,l:"11-14",v:"both"},
+      {p:"Rattata",r:30,l:"10-14",v:"both"},
+      {p:"Abra",r:20,l:"10-13",v:"both"},
+      {p:"Ditto",r:15,l:"10-14",v:"both"}
+    ]},
+    {name:"Route 35",type:"grass",enc:[
+      {p:"Nidoran-M",r:30,l:"12-15",v:"both"},
+      {p:"Nidoran-F",r:30,l:"12-15",v:"both"},
+      {p:"Abra",r:20,l:"11-14",v:"both"},
+      {p:"Yanma",r:10,l:"13-15",v:"both"},
+      {p:"Growlithe",r:10,l:"12-15",v:"v1"}
+    ]},
+    {name:"Route 36",type:"grass",enc:[
+      {p:"Nidoran-M",r:25,l:"13-15",v:"both"},
+      {p:"Nidoran-F",r:25,l:"13-15",v:"both"},
+      {p:"Vulpix",r:25,l:"13-15",v:"v2"},
+      {p:"Growlithe",r:25,l:"13-15",v:"v1"},
+      {p:"Stantler",r:15,l:"14-15",v:"both"},
+      {p:"Hoothoot",r:10,l:"13-15",v:"both"}
+    ]},
+    {name:"Route 37",type:"grass",enc:[
+      {p:"Stantler",r:30,l:"15-18",v:"both"},
+      {p:"Vulpix",r:30,l:"15-18",v:"v2"},
+      {p:"Growlithe",r:30,l:"15-18",v:"v1"},
+      {p:"Hoothoot",r:25,l:"14-17",v:"both"},
+      {p:"Noctowl",r:10,l:"17-18",v:"both"},
+      {p:"Teddiursa",r:5,l:"15-17",v:"v1"},
+      {p:"Snubbull",r:5,l:"15-17",v:"v2"}
+    ]},
+    {name:"Route 38",type:"grass",enc:[
+      {p:"Miltank",r:35,l:"18-22",v:"both"},
+      {p:"Tauros",r:30,l:"18-22",v:"both"},
+      {p:"Magnemite",r:20,l:"18-20",v:"both"},
+      {p:"Snubbull",r:15,l:"18-20",v:"v2"},
+      {p:"Marill",r:15,l:"18-22",v:"both"}
+    ]},
+    {name:"Route 39",type:"grass",enc:[
+      {p:"Miltank",r:35,l:"18-22",v:"both"},
+      {p:"Tauros",r:30,l:"18-22",v:"both"},
+      {p:"Magnemite",r:20,l:"18-20",v:"both"},
+      {p:"Farfetchd",r:15,l:"18-20",v:"both"}
+    ]},
+    {name:"Route 42",type:"grass",enc:[
+      {p:"Geodude",r:35,l:"20-24",v:"both"},
+      {p:"Spearow",r:30,l:"20-24",v:"both"},
+      {p:"Marill",r:25,l:"20-23",v:"both"},
+      {p:"Mankey",r:10,l:"20-24",v:"v1"}
+    ]},
+    {name:"Route 43",type:"grass",enc:[
+      {p:"Nidoran-M",r:25,l:"21-25",v:"both"},
+      {p:"Nidoran-F",r:25,l:"21-25",v:"both"},
+      {p:"Venonat",r:20,l:"21-24",v:"both"},
+      {p:"Flaaffy",r:20,l:"22-25",v:"both"},
+      {p:"Girafarig",r:10,l:"22-25",v:"both"}
+    ]},
+    {name:"Route 44",type:"grass",enc:[
+      {p:"Weepinbell",r:30,l:"26-30",v:"v1"},
+      {p:"Tangela",r:30,l:"26-30",v:"both"},
+      {p:"Lickitung",r:25,l:"26-30",v:"both"},
+      {p:"Poliwag",r:15,l:"26-28",v:"both"}
+    ]},
+    {name:"Route 45",type:"grass",enc:[
+      {p:"Geodude",r:30,l:"25-30",v:"both"},
+      {p:"Graveler",r:25,l:"28-32",v:"both"},
+      {p:"Gligar",r:25,l:"26-30",v:"v1"},
+      {p:"Skarmory",r:25,l:"26-30",v:"v2"},
+      {p:"Donphan",r:15,l:"28-32",v:"both"},
+      {p:"Phanpy",r:5,l:"25-28",v:"both"}
+    ]},
+    {name:"Route 46",type:"grass",enc:[
+      {p:"Geodude",r:50,l:"5-10",v:"both"},
+      {p:"Spearow",r:35,l:"5-10",v:"both"},
+      {p:"Rattata",r:15,l:"5-10",v:"both"}
+    ]},
+    {name:"National Park",type:"grass",enc:[
+      {p:"Caterpie",r:30,l:"13-15",v:"both"},
+      {p:"Metapod",r:25,l:"14-16",v:"both"},
+      {p:"Butterfree",r:15,l:"15-17",v:"both"},
+      {p:"Weedle",r:15,l:"13-15",v:"both"},
+      {p:"Kakuna",r:10,l:"14-16",v:"both"},
+      {p:"Beedrill",r:5,l:"15-17",v:"both"}
+    ]},
+    {name:"Ilex Forest",type:"grass",enc:[
+      {p:"Hoothoot",r:50,l:"6-8",v:"both"},
+      {p:"Caterpie",r:25,l:"6-8",v:"v1"},
+      {p:"Weedle",r:25,l:"6-8",v:"v2"},
+      {p:"Oddish",r:15,l:"6-8",v:"v1"},
+      {p:"Psyduck",r:15,l:"6-8",v:"v2"},
+      {p:"Paras",r:10,l:"6-8",v:"both"}
+    ]},
+    /* SURF --------------------------------------------------------------------- */
+    {name:"Route 40-41 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"10-30",v:"both"},
+      {p:"Tentacruel",r:30,l:"15-40",v:"both"},
+      {p:"Mantine",r:10,l:"15-30",v:"both"}
+    ]},
+    {name:"Route 32 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:90,l:"5-25",v:"both"},
+      {p:"Tentacruel",r:10,l:"20-30",v:"both"}
+    ]},
+    {name:"Route 34 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:90,l:"10-30",v:"both"},
+      {p:"Tentacruel",r:10,l:"20-40",v:"both"}
+    ]},
+    {name:"Whirl Islands (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"10-30",v:"both"},
+      {p:"Tentacruel",r:30,l:"20-40",v:"both"},
+      {p:"Horsea",r:5,l:"10-25",v:"both"}
+    ]},
+    {name:"Dragon's Den (Surf)",type:"surf",enc:[
+      {p:"Magikarp",r:70,l:"10-20",v:"both"},
+      {p:"Dratini",r:30,l:"15-20",v:"both"}
+    ]},
+    {name:"Lake of Rage (Surf)",type:"surf",enc:[
+      {p:"Magikarp",r:100,l:"10-20",v:"both"}
+    ]},
+    /* FISH --------------------------------------------------------------------- */
+    {name:"Any Water (Old Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:100,l:"10",v:"both",rod:"Old Rod"}
+    ]},
+    {name:"Any Water (Good Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:60,l:"10-25",v:"both",rod:"Good Rod"},
+      {p:"Goldeen",r:40,l:"10-25",v:"both",rod:"Good Rod"}
+    ]},
+    {name:"Route 203 (Super Rod)",type:"fish",enc:[
+      {p:"Barboach",r:60,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Whiscash",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Route 205 (Super Rod)",type:"fish",enc:[
+      {p:"Shellos",r:60,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Gastrodon",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Mt. Coronet (Super Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:65,l:"10-25",v:"both",rod:"Super Rod"},
+      {p:"Gyarados",r:35,l:"25-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Route 213 (Super Rod)",type:"fish",enc:[
+      {p:"Remoraid",r:60,l:"20-30",v:"both",rod:"Super Rod"},
+      {p:"Octillery",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    /* CAVES -------------------------------------------------------------------- */
+    {name:"Oreburgh Mine",type:"cave",enc:[
+      {p:"Geodude",r:50,l:"5-8",v:"both"},
+      {p:"Onix",r:35,l:"6-9",v:"both"},
+      {p:"Zubat",r:15,l:"5-8",v:"both"}
+    ]},
+    {name:"Mt. Coronet",type:"cave",enc:[
+      {p:"Geodude",r:30,l:"15-22",v:"both"},
+      {p:"Clefairy",r:20,l:"18-22",v:"both"},
+      {p:"Zubat",r:25,l:"15-22",v:"both"},
+      {p:"Chingling",r:15,l:"15-20",v:"both"},
+      {p:"Bronzor",r:10,l:"18-22",v:"both"}
+    ]},
+    {name:"Wayward Cave",type:"cave",enc:[
+      {p:"Geodude",r:35,l:"20-24",v:"both"},
+      {p:"Zubat",r:30,l:"20-24",v:"both"},
+      {p:"Bronzor",r:25,l:"20-24",v:"both"},
+      {p:"Gible",r:10,l:"20-24",v:"both"}
+    ]},
+    {name:"Solaceon Ruins",type:"cave",enc:[
+      {p:"Unown",r:100,l:"25-30",v:"both"}
+    ]},
+    {name:"Lost Tower",type:"cave",enc:[
+      {p:"Gastly",r:40,l:"19-23",v:"both"},
+      {p:"Haunter",r:30,l:"22-26",v:"both"},
+      {p:"Misdreavus",r:20,l:"20-24",v:"v2"},
+      {p:"Murkrow",r:20,l:"20-24",v:"v1"},
+      {p:"Duskull",r:10,l:"20-24",v:"both"}
+    ]},
+    {name:"Iron Island",type:"cave",enc:[
+      {p:"Zubat",r:35,l:"30-36",v:"both"},
+      {p:"Golbat",r:25,l:"32-36",v:"both"},
+      {p:"Geodude",r:20,l:"30-34",v:"both"},
+      {p:"Graveler",r:15,l:"32-36",v:"both"},
+      {p:"Steelix",r:5,l:"34-38",v:"both"}
+    ]},
+    {name:"Victory Road (Sinnoh)",type:"cave",enc:[
+      {p:"Graveler",r:25,l:"40-46",v:"both"},
+      {p:"Golbat",r:25,l:"38-44",v:"both"},
+      {p:"Steelix",r:20,l:"40-46",v:"both"},
+      {p:"Medicham",r:15,l:"40-44",v:"both"},
+      {p:"Floatzel",r:10,l:"38-44",v:"both"},
+      {p:"Garchomp",r:5,l:"48-50",v:"both"}
+    ]}
+  ]
+};
+
+/* ── GEN 3 ────────────────────────────────────── */
+GENS[3] = {
+  sub:"GEN III - RUBY / SAPPHIRE / EMERALD",
+  pills:["Ruby","Sapphire","Emerald"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 101",type:"grass",enc:[
+      {p:"Wurmple",r:45,l:"2-3",v:"both"},
+      {p:"Poochyena",r:45,l:"2-3",v:"both"},
+      {p:"Zigzagoon",r:10,l:"2-3",v:"both"}
+    ]},
+    {name:"Route 102",type:"grass",enc:[
+      {p:"Poochyena",r:25,l:"3-4",v:"both"},
+      {p:"Zigzagoon",r:25,l:"3-4",v:"both"},
+      {p:"Wurmple",r:25,l:"3-4",v:"both"},
+      {p:"Ralts",r:12,l:"4",v:"both"},
+      {p:"Lotad",r:20,l:"3-5",v:"v2"},
+      {p:"Seedot",r:20,l:"3-5",v:"v1"},
+      {p:"Surskit",r:8,l:"3-4",v:"v2"}
+    ]},
+    {name:"Route 103",type:"grass",enc:[
+      {p:"Poochyena",r:30,l:"4-5",v:"both"},
+      {p:"Zigzagoon",r:35,l:"3-5",v:"both"},
+      {p:"Wingull",r:25,l:"4-5",v:"both"},
+      {p:"Electrike",r:10,l:"4-5",v:"both"}
+    ]},
+    {name:"Route 104",type:"grass",enc:[
+      {p:"Poochyena",r:30,l:"4-6",v:"both"},
+      {p:"Zigzagoon",r:30,l:"4-6",v:"both"},
+      {p:"Wingull",r:25,l:"5-6",v:"both"},
+      {p:"Taillow",r:15,l:"4-6",v:"both"}
+    ]},
+    {name:"Route 110",type:"grass",enc:[
+      {p:"Plusle",r:25,l:"13-15",v:"v1"},
+      {p:"Minun",r:25,l:"13-15",v:"v2"},
+      {p:"Electrike",r:25,l:"13-15",v:"both"},
+      {p:"Oddish",r:25,l:"12-15",v:"both"},
+      {p:"Gulpin",r:15,l:"13-15",v:"both"},
+      {p:"Wingull",r:10,l:"13-15",v:"both"}
+    ]},
+    {name:"Route 113",type:"grass",enc:[
+      {p:"Spinda",r:70,l:"17-18",v:"both"},
+      {p:"Skarmory",r:25,l:"17-18",v:"v1"},
+      {p:"Numel",r:15,l:"17-18",v:"both"},
+      {p:"Sandshrew",r:10,l:"17-18",v:"v3"}
+    ]},
+    {name:"Route 114",type:"grass",enc:[
+      {p:"Lombre",r:30,l:"18-21",v:"v2"},
+      {p:"Nuzleaf",r:30,l:"18-21",v:"v1"},
+      {p:"Swablu",r:25,l:"18-21",v:"both"},
+      {p:"Zangoose",r:25,l:"18-21",v:"v1"},
+      {p:"Seviper",r:25,l:"18-21",v:"v2"},
+      {p:"Marill",r:20,l:"18-21",v:"both"}
+    ]},
+    {name:"Route 116",type:"grass",enc:[
+      {p:"Zigzagoon",r:30,l:"7-10",v:"both"},
+      {p:"Skitty",r:25,l:"7-9",v:"both"},
+      {p:"Whismur",r:25,l:"7-10",v:"both"},
+      {p:"Nincada",r:20,l:"7-10",v:"both"}
+    ]},
+    {name:"Route 117",type:"grass",enc:[
+      {p:"Marill",r:25,l:"13-15",v:"both"},
+      {p:"Illumise",r:25,l:"13-15",v:"v1"},
+      {p:"Volbeat",r:25,l:"13-15",v:"v2"},
+      {p:"Oddish",r:25,l:"12-15",v:"both"}
+    ]},
+    {name:"Route 119",type:"grass",enc:[
+      {p:"Oddish",r:25,l:"25-27",v:"both"},
+      {p:"Kecleon",r:25,l:"25-30",v:"both"},
+      {p:"Linoone",r:20,l:"25-28",v:"both"},
+      {p:"Tropius",r:15,l:"25-28",v:"both"},
+      {p:"Shiftry",r:10,l:"28-30",v:"v1"},
+      {p:"Ludicolo",r:10,l:"28-30",v:"v2"}
+    ]},
+    {name:"Route 120",type:"grass",enc:[
+      {p:"Oddish",r:25,l:"27-29",v:"both"},
+      {p:"Absol",r:25,l:"27-30",v:"both"},
+      {p:"Kecleon",r:20,l:"27-30",v:"both"},
+      {p:"Marill",r:15,l:"27-29",v:"both"},
+      {p:"Linoone",r:15,l:"27-30",v:"both"}
+    ]},
+    {name:"Route 121",type:"grass",enc:[
+      {p:"Shuppet",r:30,l:"27-30",v:"v1"},
+      {p:"Duskull",r:30,l:"27-30",v:"v2"},
+      {p:"Gloom",r:25,l:"26-29",v:"both"},
+      {p:"Oddish",r:20,l:"25-27",v:"both"},
+      {p:"Kecleon",r:15,l:"28-30",v:"both"},
+      {p:"Mightyena",r:10,l:"27-30",v:"both"}
+    ]},
+    {name:"Petalburg Woods",type:"grass",enc:[
+      {p:"Wurmple",r:30,l:"4-6",v:"both"},
+      {p:"Silcoon",r:20,l:"5-7",v:"v1"},
+      {p:"Cascoon",r:20,l:"5-7",v:"v2"},
+      {p:"Shroomish",r:15,l:"4-6",v:"both"},
+      {p:"Slakoth",r:10,l:"5-7",v:"both"},
+      {p:"Pikachu",r:5,l:"4-6",v:"both"}
+    ]},
+    /* SURF --------------------------------------------------------------------- */
+    {name:"Route 102 (Surf)",type:"surf",enc:[
+      {p:"Marill",r:70,l:"5-15",v:"both"},
+      {p:"Lotad",r:30,l:"5-15",v:"v2"}
+    ]},
+    {name:"Route 103 (Surf)",type:"surf",enc:[
+      {p:"Wingull",r:65,l:"5-30",v:"both"},
+      {p:"Pelipper",r:35,l:"25-40",v:"both"}
+    ]},
+    {name:"Route 110 (Surf)",type:"surf",enc:[
+      {p:"Wingull",r:65,l:"5-30",v:"both"},
+      {p:"Pelipper",r:35,l:"25-40",v:"both"}
+    ]},
+    {name:"Route 119 (Surf)",type:"surf",enc:[
+      {p:"Wingull",r:65,l:"5-30",v:"both"},
+      {p:"Pelipper",r:35,l:"25-40",v:"both"}
+    ]},
+    {name:"Hoenn Sea (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:60,l:"5-35",v:"both"},
+      {p:"Tentacruel",r:35,l:"20-40",v:"both"},
+      {p:"Wingull",r:5,l:"5-30",v:"both"}
+    ]},
+    /* FISH --------------------------------------------------------------------- */
+    {name:"Any Water (Old Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:70,l:"5-10",v:"both",rod:"Old Rod"},
+      {p:"Tentacool",r:30,l:"5-10",v:"both",rod:"Old Rod"}
+    ]},
+    {name:"Any Water (Good Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:60,l:"10-20",v:"both",rod:"Good Rod"},
+      {p:"Tentacool",r:20,l:"10-20",v:"both",rod:"Good Rod"},
+      {p:"Wailmer",r:20,l:"10-20",v:"both",rod:"Good Rod"}
+    ]},
+    {name:"Route 103 (Super Rod)",type:"fish",enc:[
+      {p:"Sharpedo",r:40,l:"25-35",v:"both",rod:"Super Rod"},
+      {p:"Wailmer",r:35,l:"25-35",v:"both",rod:"Super Rod"},
+      {p:"Magikarp",r:25,l:"15-25",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Meteor Falls (Super Rod)",type:"fish",enc:[
+      {p:"Barboach",r:100,l:"20-30",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Safari Zone (Super Rod)",type:"fish",enc:[
+      {p:"Goldeen",r:45,l:"20-30",v:"both",rod:"Super Rod"},
+      {p:"Seaking",r:40,l:"25-35",v:"both",rod:"Super Rod"},
+      {p:"Magikarp",r:15,l:"15-25",v:"both",rod:"Super Rod"}
+    ]},
+    /* CAVES -------------------------------------------------------------------- */
+    {name:"Granite Cave",type:"cave",enc:[
+      {p:"Zubat",r:45,l:"6-10",v:"both"},
+      {p:"Geodude",r:30,l:"6-10",v:"both"},
+      {p:"Makuhita",r:20,l:"6-10",v:"both"},
+      {p:"Abra",r:5,l:"6-10",v:"both"}
+    ]},
+    {name:"Rusturf Tunnel",type:"cave",enc:[
+      {p:"Whismur",r:70,l:"10-12",v:"both"},
+      {p:"Geodude",r:30,l:"10-12",v:"both"}
+    ]},
+    {name:"Fiery Path",type:"cave",enc:[
+      {p:"Machop",r:35,l:"15-18",v:"both"},
+      {p:"Koffing",r:30,l:"14-17",v:"v1"},
+      {p:"Grimer",r:30,l:"14-17",v:"v2"},
+      {p:"Torkoal",r:20,l:"16-18",v:"both"},
+      {p:"Numel",r:15,l:"14-17",v:"both"}
+    ]},
+    {name:"Mt. Pyre",type:"cave",enc:[
+      {p:"Shuppet",r:50,l:"24-27",v:"v1"},
+      {p:"Duskull",r:50,l:"24-27",v:"v2"},
+      {p:"Vulpix",r:30,l:"24-27",v:"v1"},
+      {p:"Chimecho",r:20,l:"24-27",v:"both"}
+    ]},
+    {name:"Meteor Falls",type:"cave",enc:[
+      {p:"Zubat",r:50,l:"20-27",v:"both"},
+      {p:"Golbat",r:25,l:"28-32",v:"both"},
+      {p:"Bagon",r:25,l:"25-30",v:"both"}
+    ]},
+    {name:"Shoal Cave",type:"cave",enc:[
+      {p:"Zubat",r:50,l:"26-30",v:"both"},
+      {p:"Snorunt",r:35,l:"26-30",v:"both"},
+      {p:"Spheal",r:15,l:"26-30",v:"both"}
+    ]},
+    {name:"Victory Road (Hoenn)",type:"cave",enc:[
+      {p:"Golbat",r:30,l:"34-38",v:"both"},
+      {p:"Graveler",r:25,l:"34-37",v:"both"},
+      {p:"Lairon",r:25,l:"32-36",v:"both"},
+      {p:"Mawile",r:10,l:"34-37",v:"v1"},
+      {p:"Sableye",r:10,l:"34-37",v:"v2"},
+      {p:"Hariyama",r:5,l:"36-38",v:"both"}
+    ]}
+  ]
+};
+
+/* ── GEN 4 ────────────────────────────────────── */
+GENS[4] = {
+  sub:"GEN IV - DIAMOND / PEARL / PLATINUM",
+  pills:["Diamond","Pearl","Platinum"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 201",type:"grass",enc:[
+      {p:"Starly",r:50,l:"2-3",v:"both"},
+      {p:"Bidoof",r:45,l:"2-3",v:"both"},
+      {p:"Kricketot",r:5,l:"3",v:"both"}
+    ]},
+    {name:"Route 202",type:"grass",enc:[
+      {p:"Starly",r:50,l:"3-4",v:"both"},
+      {p:"Bidoof",r:30,l:"2-4",v:"both"},
+      {p:"Shinx",r:15,l:"3-4",v:"both"},
+      {p:"Kricketot",r:5,l:"3-4",v:"both"}
+    ]},
+    {name:"Route 203",type:"grass",enc:[
+      {p:"Bidoof",r:30,l:"4-6",v:"both"},
+      {p:"Starly",r:25,l:"4-6",v:"both"},
+      {p:"Shinx",r:20,l:"4-6",v:"both"},
+      {p:"Abra",r:15,l:"4-6",v:"both"},
+      {p:"Kricketot",r:10,l:"4-5",v:"both"}
+    ]},
+    {name:"Route 204",type:"grass",enc:[
+      {p:"Budew",r:30,l:"5-7",v:"both"},
+      {p:"Bidoof",r:25,l:"4-7",v:"both"},
+      {p:"Starly",r:25,l:"5-7",v:"both"},
+      {p:"Zubat",r:20,l:"5-7",v:"both"}
+    ]},
+    {name:"Route 205",type:"grass",enc:[
+      {p:"Budew",r:25,l:"10-12",v:"both"},
+      {p:"Bidoof",r:25,l:"10-12",v:"both"},
+      {p:"Shellos",r:25,l:"10-12",v:"both"},
+      {p:"Pachirisu",r:15,l:"10-12",v:"both"},
+      {p:"Buizel",r:10,l:"10-12",v:"both"}
+    ]},
+    {name:"Route 206",type:"grass",enc:[
+      {p:"Ponyta",r:35,l:"16-18",v:"both"},
+      {p:"Kricketune",r:25,l:"16-18",v:"both"},
+      {p:"Geodude",r:25,l:"16-18",v:"both"},
+      {p:"Stunky",r:15,l:"16-18",v:"v1"},
+      {p:"Glameow",r:15,l:"16-18",v:"v2"}
+    ]},
+    {name:"Route 207",type:"grass",enc:[
+      {p:"Geodude",r:35,l:"8-12",v:"both"},
+      {p:"Ponyta",r:30,l:"10-12",v:"both"},
+      {p:"Kricketune",r:20,l:"10-12",v:"both"},
+      {p:"Machop",r:15,l:"8-12",v:"both"}
+    ]},
+    {name:"Route 208",type:"grass",enc:[
+      {p:"Bibarel",r:30,l:"18-22",v:"both"},
+      {p:"Roselia",r:30,l:"18-22",v:"both"},
+      {p:"Bidoof",r:25,l:"18-22",v:"both"},
+      {p:"Bonsly",r:15,l:"18-20",v:"both"}
+    ]},
+    {name:"Route 209",type:"grass",enc:[
+      {p:"Bibarel",r:30,l:"20-22",v:"both"},
+      {p:"Staravia",r:25,l:"20-22",v:"both"},
+      {p:"Chansey",r:5,l:"18-22",v:"both"},
+      {p:"Mime Jr.",r:15,l:"20-22",v:"both"},
+      {p:"Bonsly",r:15,l:"18-22",v:"both"},
+      {p:"Ralts",r:10,l:"20-22",v:"both"}
+    ]},
+    {name:"Route 210",type:"grass",enc:[
+      {p:"Staravia",r:30,l:"25-28",v:"both"},
+      {p:"Roselia",r:25,l:"24-27",v:"both"},
+      {p:"Bibarel",r:20,l:"24-28",v:"both"},
+      {p:"Scyther",r:15,l:"24-27",v:"v1"},
+      {p:"Pineco",r:15,l:"24-27",v:"both"},
+      {p:"Kricketune",r:10,l:"25-28",v:"both"}
+    ]},
+    {name:"Route 212",type:"grass",enc:[
+      {p:"Staravia",r:25,l:"26-28",v:"both"},
+      {p:"Kricketune",r:25,l:"25-28",v:"both"},
+      {p:"Roselia",r:20,l:"25-28",v:"both"},
+      {p:"Shellos",r:20,l:"25-28",v:"both"},
+      {p:"Bibarel",r:10,l:"25-28",v:"both"}
+    ]},
+    {name:"Route 214",type:"grass",enc:[
+      {p:"Graveler",r:30,l:"28-30",v:"both"},
+      {p:"Kricketune",r:25,l:"28-31",v:"both"},
+      {p:"Roselia",r:20,l:"28-31",v:"both"},
+      {p:"Stunky",r:15,l:"28-30",v:"v1"},
+      {p:"Glameow",r:15,l:"28-30",v:"v2"}
+    ]},
+    {name:"Route 216",type:"grass",enc:[
+      {p:"Snover",r:30,l:"32-34",v:"both"},
+      {p:"Medicham",r:25,l:"32-34",v:"both"},
+      {p:"Sneasel",r:25,l:"32-34",v:"both"},
+      {p:"Graveler",r:20,l:"32-34",v:"both"}
+    ]},
+    {name:"Route 217",type:"grass",enc:[
+      {p:"Snover",r:30,l:"34-36",v:"both"},
+      {p:"Swinub",r:30,l:"34-36",v:"both"},
+      {p:"Sneasel",r:25,l:"34-36",v:"both"},
+      {p:"Medicham",r:15,l:"34-36",v:"both"}
+    ]},
+    {name:"Eterna Forest",type:"grass",enc:[
+      {p:"Gastly",r:30,l:"13-16",v:"both"},
+      {p:"Hoothoot",r:25,l:"12-15",v:"both"},
+      {p:"Budew",r:20,l:"12-15",v:"both"},
+      {p:"Silcoon",r:15,l:"13-16",v:"v1"},
+      {p:"Cascoon",r:15,l:"13-16",v:"v2"},
+      {p:"Buneary",r:10,l:"12-15",v:"both"}
+    ]},
+    {name:"Great Marsh",type:"grass",enc:[
+      {p:"Wooper",r:25,l:"20-25",v:"both"},
+      {p:"Quagsire",r:20,l:"22-25",v:"both"},
+      {p:"Bibarel",r:20,l:"22-25",v:"both"},
+      {p:"Psyduck",r:15,l:"20-24",v:"both"},
+      {p:"Golduck",r:10,l:"24-26",v:"both"},
+      {p:"Croagunk",r:5,l:"20-24",v:"both"},
+      {p:"Yanma",r:5,l:"20-25",v:"both"}
+    ]},
+    /* SURF --------------------------------------------------------------------- */
+    {name:"Lake Verity (Surf)",type:"surf",enc:[
+      {p:"Psyduck",r:90,l:"10-25",v:"both"},
+      {p:"Golduck",r:10,l:"25-35",v:"both"}
+    ]},
+    {name:"Lake Valor (Surf)",type:"surf",enc:[
+      {p:"Psyduck",r:90,l:"10-25",v:"both"},
+      {p:"Golduck",r:10,l:"25-35",v:"both"}
+    ]},
+    {name:"Route 205 (Surf)",type:"surf",enc:[
+      {p:"Shellos",r:90,l:"10-25",v:"both"},
+      {p:"Gastrodon",r:10,l:"25-35",v:"both"}
+    ]},
+    {name:"Route 213 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:65,l:"10-30",v:"both"},
+      {p:"Tentacruel",r:35,l:"20-40",v:"both"}
+    ]},
+    {name:"Route 218 (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:65,l:"10-30",v:"both"},
+      {p:"Mr. Mime",r:35,l:"15-35",v:"both"}
+    ]},
+    {name:"Canalave City (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:65,l:"10-30",v:"both"},
+      {p:"Tentacruel",r:35,l:"20-40",v:"both"}
+    ]},
+    /* FISH --------------------------------------------------------------------- */
+    {name:"Any Water (Old Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:100,l:"3-15",v:"both",rod:"Old Rod"}
+    ]},
+    {name:"Any Water (Good Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:60,l:"10-25",v:"both",rod:"Good Rod"},
+      {p:"Goldeen",r:40,l:"10-25",v:"both",rod:"Good Rod"}
+    ]},
+    {name:"Route 203 (Super Rod)",type:"fish",enc:[
+      {p:"Barboach",r:60,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Whiscash",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Route 205 (Super Rod)",type:"fish",enc:[
+      {p:"Shellos",r:60,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Gastrodon",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Mt. Coronet (Super Rod)",type:"fish",enc:[
+      {p:"Magikarp",r:65,l:"10-25",v:"both",rod:"Super Rod"},
+      {p:"Gyarados",r:35,l:"25-40",v:"both",rod:"Super Rod"}
+    ]},
+    {name:"Route 213 (Super Rod)",type:"fish",enc:[
+      {p:"Remoraid",r:60,l:"20-30",v:"both",rod:"Super Rod"},
+      {p:"Octillery",r:40,l:"30-40",v:"both",rod:"Super Rod"}
+    ]},
+    /* CAVES -------------------------------------------------------------------- */
+    {name:"Oreburgh Mine",type:"cave",enc:[
+      {p:"Geodude",r:50,l:"5-8",v:"both"},
+      {p:"Onix",r:35,l:"6-9",v:"both"},
+      {p:"Zubat",r:15,l:"5-8",v:"both"}
+    ]},
+    {name:"Wayward Cave",type:"cave",enc:[
+      {p:"Geodude",r:35,l:"20-24",v:"both"},
+      {p:"Zubat",r:30,l:"20-24",v:"both"},
+      {p:"Bronzor",r:25,l:"20-24",v:"both"},
+      {p:"Gible",r:10,l:"20-24",v:"both"}
+    ]},
+    {name:"Solaceon Ruins",type:"cave",enc:[
+      {p:"Unown",r:100,l:"25-30",v:"both"}
+    ]},
+    {name:"Lost Tower",type:"cave",enc:[
+      {p:"Gastly",r:40,l:"19-23",v:"both"},
+      {p:"Haunter",r:30,l:"22-26",v:"both"},
+      {p:"Misdreavus",r:20,l:"20-24",v:"v2"},
+      {p:"Murkrow",r:20,l:"20-24",v:"v1"},
+      {p:"Duskull",r:10,l:"20-24",v:"both"}
+    ]},
+    {name:"Iron Island",type:"cave",enc:[
+      {p:"Zubat",r:35,l:"30-36",v:"both"},
+      {p:"Golbat",r:25,l:"32-36",v:"both"},
+      {p:"Geodude",r:20,l:"30-34",v:"both"},
+      {p:"Graveler",r:15,l:"32-36",v:"both"},
+      {p:"Steelix",r:5,l:"34-38",v:"both"}
+    ]},
+    {name:"Victory Road (Sinnoh)",type:"cave",enc:[
+      {p:"Graveler",r:25,l:"40-46",v:"both"},
+      {p:"Golbat",r:25,l:"38-44",v:"both"},
+      {p:"Steelix",r:20,l:"40-46",v:"both"},
+      {p:"Medicham",r:15,l:"40-44",v:"both"},
+      {p:"Floatzel",r:10,l:"38-44",v:"both"},
+      {p:"Garchomp",r:5,l:"48-50",v:"both"}
+    ]}
+  ]
+};
+
+/* ── GEN 5 ────────────────────────────────────── */
+GENS[5] = {
+  sub:"GEN V - BLACK / WHITE / BW2",
+  pills:["Black","White","BW2"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 1",type:"grass",enc:[
+      {p:"Patrat",r:45,l:"2-4",v:"both"},
+      {p:"Lillipup",r:45,l:"2-4",v:"both"},
+      {p:"Purrloin",r:10,l:"2-4",v:"both"}
+    ]},
+    {name:"Route 2",type:"grass",enc:[
+      {p:"Lillipup",r:40,l:"4-7",v:"both"},
+      {p:"Purrloin",r:35,l:"4-7",v:"both"},
+      {p:"Pidove",r:25,l:"4-7",v:"both"}
+    ]},
+    {name:"Dreamyard",type:"grass",enc:[
+      {p:"Munna",r:40,l:"8-10",v:"both"},
+      {p:"Pidove",r:35,l:"8-10",v:"both"},
+      {p:"Rattata",r:25,l:"8-10",v:"both"}
+    ]},
+    {name:"Wellspring Cave",type:"cave",enc:[
+      {p:"Woobat",r:50,l:"7-10",v:"both"},
+      {p:"Roggenrola",r:40,l:"7-10",v:"both"},
+      {p:"Drilbur",r:10,l:"9-11",v:"both"}
+    ]},
+    {name:"Route 3 (Surf)",type:"surf",enc:[
+      {p:"Basculin",r:70,l:"10-15",v:"both"},
+      {p:"Ducklett",r:30,l:"10-15",v:"both"}
+    ]},
+    {name:"Any Water (Old Rod)",type:"fish",enc:[
+      {p:"Basculin",r:100,l:"5-15",v:"both",rod:"Old Rod"}
+    ]},
+    {name:"Any Water (Good Rod)",type:"fish",enc:[
+      {p:"Basculin",r:60,l:"10-20",v:"both",rod:"Good Rod"},
+      {p:"Pikipek",r:30,l:"10-20",v:"both",rod:"Good Rod"}
+    ]},
+    {name:"Any Water (Super Rod)",type:"fish",enc:[
+      {p:"Basculin",r:50,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Carvanha",r:30,l:"15-25",v:"both",rod:"Super Rod"},
+      {p:"Sharpedo",r:20,l:"20-30",v:"both",rod:"Super Rod"}
+    ]}
+  ]
+};
+
+/* ── GEN 6 ────────────────────────────────────── */
+GENS[6] = {
+  sub:"GEN VI - X / Y",
+  pills:["X","Y"],
+  encTypes:["all","grass","surf","fish","cave"],
+  data:[
+    {name:"Route 2",type:"grass",enc:[
+      {p:"Bunnelby",r:45,l:"2-3",v:"both"},
+      {p:"Fletchling",r:45,l:"2-3",v:"both"},
+      {p:"Scatterbug",r:10,l:"2-3",v:"both"}
+    ]},
+    {name:"Santalune Forest",type:"grass",enc:[
+      {p:"Caterpie",r:30,l:"3-5",v:"v1"},
+      {p:"Weedle",r:30,l:"3-5",v:"v2"},
+      {p:"Pikachu",r:5,l:"4-5",v:"both"},
+      {p:"Pansage",r:15,l:"4-5",v:"v1"},
+      {p:"Pansear",r:15,l:"4-5",v:"v2"}
+    ]},
+    {name:"Route 5",type:"grass",enc:[
+      {p:"Furfrou",r:30,l:"7-9",v:"both"},
+      {p:"Plusle",r:25,l:"7-9",v:"v1"},
+      {p:"Minun",r:25,l:"7-9",v:"v2"},
+      {p:"Gulpin",r:20,l:"7-9",v:"both"}
+    ]},
+    {name:"Connecting Cave",type:"cave",enc:[
+      {p:"Zubat",r:45,l:"5-8",v:"both"},
+      {p:"Meditite",r:35,l:"5-8",v:"both"},
+      {p:"Axew",r:5,l:"8",v:"both"}
+    ]},
+    {name:"Azure Bay (Surf)",type:"surf",enc:[
+      {p:"Tentacool",r:70,l:"25-30",v:"both"},
+      {p:"Wingull",r:30,l:"25-30",v:"both"}
+    ]},
+    {name:"Azure Bay (Fishing)",type:"fish",enc:[
+      {p:"Luvdisc",r:60,l:"25-30",v:"both",rod:"Good Rod"},
+      {p:"Skrelp",r:20,l:"25-30",v:"v1",rod:"Good Rod"},
+      {p:"Clauncher",r:20,l:"25-30",v:"v2",rod:"Good Rod"}
+    ]}
+  ]
+};
+
+/* -------------------------------------------------------------------------
+   UI HELPER FUNCTIONS
+   ------------------------------------------------------------------------- */
+function rc(r){
+  if(r>=30) return "#00e676";
+  if(r>=15) return "#76ff03";
+  if(r>=10) return "#ffea00";
+  if(r>=5)  return "#ff6d00";
+  if(r>0)   return "#ff1744";
+  return "#aa00ff";
+}
+function typeGlyph(t){
+  if(t==="cave")   return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a259ff" stroke-width="2" stroke-linecap="round"><path d="M3 20h18L12 4 3 20z"/><path d="M9 20v-5l3-3 3 3v5"/></svg>';
+  if(t==="surf")   return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4fc3f7" stroke-width="2" stroke-linecap="round"><path d="M2 12c2-4 5-4 7 0s5 4 7 0 5-4 7 0"/><path d="M2 18c2-4 5-4 7 0s5 4 7 0 5-4 7 0"/></svg>';
+  if(t==="fish")   return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc107" stroke-width="2" stroke-linecap="round"><path d="M6 12c0-3 4-6 8-6s8 3 8 6-4 6-8 6-8-3-8-6z"/><path d="M6 12H2l2-3-2 3 2 3"/><circle cx="17" cy="10" r="1" fill="#ffc107"/></svg>';
+  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#00e676" stroke-width="2" stroke-linecap="round"><path d="M12 22V12"/><path d="M5 3v4a7 7 0 0 0 7 7 7 7 0 0 0 7-7V3"/></svg>';
+}
+function safeAttr(s){return s.replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
+
+/* -------------------------------------------------------------------------
+   NAVIGATION
+   ------------------------------------------------------------------------- */
+function selectGen(g){
+  currentGen=g; currentVer="both"; currentEncType="all"; openRoute=null;
+  document.getElementById("search").value="";
+  const gen = GENS[g];
+  document.getElementById("brand-sub").textContent = gen.sub;
+
+  // version pills
+  const pw = document.getElementById("ver-pills-wrap");
+  pw.innerHTML = '<button class="vpill a-all" id="pill-all" onclick="setVer(\'both\')">ALL</button>';
+  gen.pills.forEach((label,i)=>{
+    const ver = ["v1","v2","v3"][i];
+    pw.innerHTML += `<button class="vpill" id="pill-${ver}" onclick="setVer('${ver}')">${label}</button>`;
+  });
+
+  // encounter type tabs
+  const tabs = document.getElementById("enc-tabs");
+  tabs.innerHTML = "";
+  const lbl = {"all":"All","grass":"Grass","surf":"Surf","fish":"Fishing","cave":"Cave"};
+  gen.encTypes.forEach(t=>{
+    const active = t==="all" ? " active" : "";
+    tabs.innerHTML += `<button class="enc-tab${active}" id="tab-${t}" onclick="setEncType('${t}')">${lbl[t]}</button>`;
+  });
+
+  document.getElementById("splash").classList.add("hidden");
+  setTimeout(()=>{
+    document.getElementById("splash").style.display="none";
+    document.getElementById("app").classList.add("visible");
+    buildCards();
+  },400);
+}
+function goBack(){
+  openRoute=null; currentGen=null;
+  document.getElementById("app").classList.remove("visible");
+  const splash=document.getElementById("splash");
+  splash.style.display="flex";
+  setTimeout(()=>splash.classList.remove("hidden"),10);
+}
+function setVer(v){
+  currentVer=v;
+  document.querySelectorAll(".vpill").forEach(b=>b.className="vpill");
+  const map = {"both":"a-all","v1":"a-v1","v2":"a-v2","v3":"a-v3"};
+  const target = v==="both" ? document.getElementById("pill-all") : document.getElementById("pill-"+v);
+  if(target) target.className = "vpill "+map[v];
+  applyVerFilter();
+}
+function setEncType(t){
+  currentEncType=t;
+  document.querySelectorAll(".enc-tab").forEach(b=>b.classList.remove("active"));
+  const tab=document.getElementById("tab-"+t);
+  if(tab) tab.classList.add("active");
+  document.querySelectorAll(".rcard[data-type]").forEach(card=>{
+    const ct = card.getAttribute("data-type");
+    card.style.display = (t==="all"||ct===t) ? "" : "none";
+  });
+  updateCount();
+}
+function applyVerFilter(){
+  document.querySelectorAll(".enc-row[data-ver]").forEach(row=>{
+    const v=row.getAttribute("data-ver");
+    row.style.display = (currentVer==="both"||v==="both"||v===currentVer) ? "" : "none";
+  });
+}
+function updateCount(){
+  let visible=0;
+  document.querySelectorAll(".rcard[data-name]").forEach(c=>{ if(c.style.display!=="none") visible++; });
+  const el=document.querySelector(".result-count");
+  if(el) el.textContent = `// ${visible} LOCATION${visible!==1?"S":""} FOUND`;
+}
+function toggleRoute(name){
+  document.querySelectorAll(".rcard[data-name]").forEach(card=>{
+    if(card.getAttribute("data-name")===name) card.classList.toggle("open");
+    else card.classList.remove("open");
+  });
+}
+function filterCards(){
+  const q=document.getElementById("search").value.toLowerCase().trim();
+  let visible=0;
+  document.querySelectorAll(".rcard[data-name]").forEach(card=>{
+    const typeOk = currentEncType==="all"||card.getAttribute("data-type")===currentEncType;
+    const searchOk = !q||card.getAttribute("data-name").toLowerCase().includes(q)||card.getAttribute("data-pokes").toLowerCase().includes(q);
+    card.style.display = (typeOk&&searchOk) ? "" : "none";
+    if(typeOk&&searchOk) visible++;
+  });
+  const el=document.querySelector(".result-count");
+  if(el) el.textContent = `// ${visible} LOCATION${visible!==1?"S":""} FOUND`;
+}
+
+/* -------------------------------------------------------------------------
+   BUILD – now displays proper version labels (HG / SS etc.)
+   ------------------------------------------------------------------------- */
+function buildCards(){
+  const genObj = GENS[currentGen];
+  const data = genObj.data;
+  const pillMap = {"v1":0,"v2":1,"v3":2}; // maps version code → index in gen.pills
+  let html = `<div class="result-count">// ${data.length} LOCATIONS FOUND</div>`;
+
+  data.forEach((route,i)=>{
+    const allEnc = route.enc.slice().sort((a,b)=>b.r-a.r);
+    const pokeList = allEnc.map(e=>e.p).join(",");
+    const sparks = allEnc.slice(0,7).map(e=>{
+      const h = Math.max(4, Math.round(e.r/3));
+      return `<div class="spark-bar" style="height:${h}px;background:${rc(e.r)}"></div>`;
+    }).join("");
+
+    let rows = `<div class="enc-table"><div class="enc-thead"><span>POKEMON</span><span>LV</span><span>RATE</span><span>%</span></div>`;
+    allEnc.forEach(e=>{
+      const c  = rc(e.r);
+      const bw = e.r===0?2:e.r;
+      const isPika = e.p==="Pikachu";
+      let vb = "";
+      if(e.v!=="both"){
+        const idx = pillMap[e.v];
+        const label = genObj.pills[idx] || e.v;
+        vb = `<span class="vbadge vbadge-${e.v}">${label}</span>`;
+      }
+      const nb = e.note ? `<span class="note-badge">${e.note}</span>` : "";
+      const rb = e.rod  ? `<span class="rod-badge">${e.rod}</span>`    : "";
+      const led = isPika ? "background:#ffd700;box-shadow:0 0 6px #ffd700;" : `background:${c};box-shadow:0 0 4px ${c};`;
+
+      rows += `<div class="enc-row${isPika?' pika-highlight':''}" data-ver="${e.v}">
+                <div class="poke-cell"><div class="poke-led" style="${led}"></div>
+                  <span class="poke-name">${e.p}</span>${vb}${rb}${nb}
+                </div>
+                <span class="lv-cell">${e.l}</span>
+                <div class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${bw}%;background:${c}"></div></div></div>
+                <div class="pct-cell"><span class="pct-pill" style="color:${c};background:${c}1a">${e.r===0?'---':e.r+'%'}</span></div>
+              </div>`;
+    });
+    rows += `</div>`; // close enc-table
+
+    html += `<div class="rcard" data-name="${safeAttr(route.name)}" data-pokes="${safeAttr(pokeList)}" data-type="${route.type}" style="animation-delay:${i*0.015}s">
+               <button class="rcard-btn" onclick="toggleRoute('${safeAttr(route.name)}')">
+                 <div class="rtype-icon ${route.type}">${typeGlyph(route.type)}</div>
+                 <div class="rcard-info"><div class="rcard-name">${route.name}</div>
+                   <div class="rcard-meta"><span class="rtype-tag ${route.type}">${route.type.toUpperCase()}</span>
+                     <span class="rcard-count">${allEnc.length} MON</span></div></div>
+                 <div class="rcard-right"><div class="spark-bars">${sparks}</div>
+                   <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                 </div></button>${rows}</div>`;
+  });
+
+  document.getElementById("content").innerHTML = html;
+}
+</script>
+</body>
+</html>
